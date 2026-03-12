@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tracware · Engine & Component MRO</title>
+<link href="https://fonts.googleapis.com/css2?family=Museo+Slab:wght@500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@font-face {
+  font-family: 'Soleil';
+  src: local('Soleil');
+  font-weight: 400;
+}
+@font-face {
+  font-family: 'Soleil';
+  src: local('Soleil Bold');
+  font-weight: 700;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===== BRAND PALETTE — Mid Blue, Dark Blue, White only ===== */
+/* Mid Blue: #3fc1ff (CMYK C75 M24 Y0 K0)                     */
+/* Dark Blue: #002952 (RGB 0,41,82)                             */
+/* White: #ffffff                                               */
+
+/* ===== DARK THEME (Dark Blue background) ===== */
+:root, [data-theme="dark"] {
+  --bg: #001b36;
+  --surface: #002952;
+  --surface2: #003568;
+  --border: rgba(63,193,255,0.12);
+  --accent: #3fc1ff;
+  --accent-dim: rgba(63,193,255,0.7);
+  --accent-bg: rgba(63,193,255,0.15);
+  --accent-bg2: rgba(63,193,255,0.08);
+  --dark: #002952;
+  --text: #ffffff;
+  --text-secondary: rgba(255,255,255,0.85);
+  --muted: rgba(255,255,255,0.55);
+  --topbar-bg: rgba(0,27,54,0.95);
+  --grid-line: rgba(63,193,255,0.06);
+  --grid-bg: rgba(63,193,255,0.02);
+  --row-hover: rgba(63,193,255,0.05);
+  --row-border: rgba(63,193,255,0.08);
+  --progress-bg: rgba(255,255,255,0.08);
+  --card-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  --font-head: 'Soleil', 'Museo Slab', Arial, Helvetica, sans-serif;
+  --font-body: Arial, Helvetica, sans-serif;
+}
+
+/* ===== LIGHT THEME (White background) ===== */
+[data-theme="light"] {
+  --bg: #f4f7fa;
+  --surface: #ffffff;
+  --surface2: #eaf0f6;
+  --border: rgba(0,41,82,0.1);
+  --accent: #3fc1ff;
+  --accent-dim: rgba(63,193,255,0.85);
+  --accent-bg: rgba(63,193,255,0.1);
+  --accent-bg2: rgba(63,193,255,0.05);
+  --dark: #002952;
+  --text: #002952;
+  --text-secondary: rgba(0,41,82,0.8);
+  --muted: rgba(0,41,82,0.5);
+  --topbar-bg: rgba(255,255,255,0.95);
+  --grid-line: rgba(0,41,82,0.06);
+  --grid-bg: rgba(0,41,82,0.015);
+  --row-hover: rgba(0,41,82,0.03);
+  --row-border: rgba(0,41,82,0.08);
+  --progress-bg: rgba(0,41,82,0.08);
+  --card-shadow: 0 1px 4px rgba(0,41,82,0.08);
+}
+
+body { background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: 14px; min-height: 100vh; overflow-x: hidden; }
+body::before {
+  content: ''; position: fixed; inset: 0;
+  background-image: linear-gradient(var(--grid-bg) 1px, transparent 1px), linear-gradient(90deg, var(--grid-bg) 1px, transparent 1px);
+  background-size: 40px 40px; pointer-events: none; z-index: 0;
+}
+
+/* ===== HERO BANNER with aviation imagery ===== */
+.hero-banner {
+  position: relative; z-index: 1;
+  height: 180px; overflow: hidden;
+  background: linear-gradient(135deg, #001b36 0%, #002952 40%, #003d7a 100%);
+  display: flex; align-items: flex-end; padding: 0 32px 20px;
+}
+.hero-banner::before {
+  content: ''; position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 600px 200px at 80% 60%, rgba(63,193,255,0.12) 0%, transparent 70%),
+    radial-gradient(ellipse 400px 300px at 20% 40%, rgba(63,193,255,0.06) 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero-banner::after {
+  content: ''; position: absolute; inset: 0;
+  background:
+    /* Turbine blade pattern - abstract aerospace texture */
+    repeating-conic-gradient(from 0deg at 85% 30%, transparent 0deg, rgba(63,193,255,0.03) 3deg, transparent 6deg),
+    /* Engine nacelle ring */
+    radial-gradient(circle 120px at 85% 40%, transparent 40%, rgba(63,193,255,0.06) 42%, transparent 44%),
+    radial-gradient(circle 80px at 85% 40%, transparent 40%, rgba(63,193,255,0.04) 42%, transparent 44%),
+    /* Subtle grid lines - tech texture */
+    linear-gradient(30deg, transparent 49.5%, rgba(63,193,255,0.03) 49.5%, rgba(63,193,255,0.03) 50.5%, transparent 50.5%),
+    linear-gradient(-30deg, transparent 49.5%, rgba(63,193,255,0.03) 49.5%, rgba(63,193,255,0.03) 50.5%, transparent 50.5%);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 60px 60px, 60px 60px;
+  pointer-events: none; opacity: 0.8;
+}
+[data-theme="light"] .hero-banner {
+  background: linear-gradient(135deg, #002952 0%, #003d7a 40%, #3fc1ff 100%);
+}
+.hero-content { position: relative; z-index: 1; }
+.hero-title { font-family: var(--font-head); font-size: 28px; font-weight: 700; color: #ffffff; letter-spacing: 1px; margin-bottom: 4px; }
+.hero-sub { font-size: 13px; color: rgba(255,255,255,0.7); letter-spacing: 0.5px; }
+
+/* ===== TOPBAR ===== */
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--topbar-bg); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 32px; height: 60px;
+}
+.logo { display: flex; align-items: center; }
+.logo img { height: 36px; width: auto; }
+/* Make black JPG backgrounds transparent via blend modes */
+.logo .logo-dark { display: block; mix-blend-mode: screen; }
+.logo .logo-light { display: none; }
+[data-theme="light"] .logo .logo-dark { display: none; }
+[data-theme="light"] .logo .logo-light { display: block; }
+.divider-v { width: 1px; height: 24px; background: var(--border); margin: 0 16px; }
+.page-title { font-family: var(--font-head); font-size: 16px; font-weight: 700; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
+.topbar-left { display: flex; align-items: center; }
+.topbar-right { display: flex; align-items: center; gap: 20px; }
+.live-badge { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent); }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.4)} }
+.date-label { font-size: 12px; color: var(--muted); }
+
+/* Theme toggle */
+.theme-toggle {
+  width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; transition: all 0.3s ease; position: relative;
+}
+.theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+.theme-toggle .icon-sun { display: none; }
+.theme-toggle .icon-moon { display: block; }
+[data-theme="light"] .theme-toggle .icon-sun { display: block; }
+[data-theme="light"] .theme-toggle .icon-moon { display: none; }
+
+/* ===== TABS ===== */
+.tab-bar { display: flex; gap: 2px; padding: 20px 32px 0; position: relative; z-index: 1; }
+.tab {
+  padding: 10px 24px; font-family: var(--font-head); font-size: 14px; font-weight: 700;
+  letter-spacing: 1px; text-transform: uppercase; color: var(--muted);
+  background: transparent; border: 1px solid transparent; border-bottom: none;
+  cursor: pointer; transition: all 0.2s;
+}
+.tab.active { color: var(--accent); background: var(--surface); border-color: var(--border); border-bottom: 1px solid var(--surface); }
+.tab:hover:not(.active) { color: var(--text); }
+
+/* ===== MAIN CONTENT ===== */
+.main { position: relative; z-index: 1; padding: 0 32px 40px; }
+.view { display: none; }
+.view.active { display: block; }
+.section-header { display: flex; align-items: center; justify-content: space-between; padding: 24px 0 16px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+.section-title { font-family: var(--font-head); font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+.section-sub { font-size: 11px; color: var(--muted); opacity: 0.7; }
+
+/* ===== KPI CARDS ===== */
+.kpi-grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 20px; }
+.kpi-grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 20px; }
+.kpi-card {
+  background: var(--surface); border: 1px solid var(--border); padding: 20px;
+  position: relative; overflow: hidden; animation: fadeUp 0.4s ease both;
+  box-shadow: var(--card-shadow);
+}
+.kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--accent); }
+.kpi-card.dark-accent::before { background: var(--dark); }
+[data-theme="light"] .kpi-card.dark-accent::before { background: var(--dark); }
+@keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+.kpi-card:nth-child(1){animation-delay:.05s} .kpi-card:nth-child(2){animation-delay:.1s} .kpi-card:nth-child(3){animation-delay:.15s} .kpi-card:nth-child(4){animation-delay:.2s}
+.kpi-label { font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+.kpi-value { font-family: var(--font-head); font-size: 38px; font-weight: 700; line-height: 1; margin-bottom: 8px; color: var(--accent); }
+.kpi-value.dark-val { color: var(--dark); }
+[data-theme="dark"] .kpi-value.dark-val { color: var(--text); }
+.kpi-footer { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.kpi-delta { font-weight: 600; font-size: 12px; color: var(--accent); }
+.kpi-target { color: var(--muted); font-size: 11px; }
+.progress-bar { height: 3px; background: var(--progress-bg); margin-top: 10px; border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 2px; }
+.progress-fill.mid-blue { background: var(--accent); }
+.progress-fill.dark-blue { background: var(--dark); }
+[data-theme="dark"] .progress-fill.dark-blue { background: rgba(255,255,255,0.35); }
+
+/* ===== CHART CARDS ===== */
+.chart-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 20px; }
+.chart-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+.chart-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+.chart-card { background: var(--surface); border: 1px solid var(--border); padding: 20px; animation: fadeUp 0.5s ease both; box-shadow: var(--card-shadow); }
+.chart-title { font-family: var(--font-head); font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text); margin-bottom: 4px; }
+.chart-subtitle { font-size: 11px; color: var(--muted); margin-bottom: 16px; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .topbar { padding: 0 16px; }
+  .hero-banner { height: 140px; padding: 0 16px 16px; }
+  .hero-title { font-size: 22px; }
+  .page-title { font-size: 13px; }
+  .tab-bar { padding: 16px 16px 0; overflow-x: auto; white-space: nowrap; }
+  .tab { padding: 8px 16px; font-size: 12px; }
+  .main { padding: 0 16px 40px; }
+  .kpi-grid-4 { grid-template-columns: 1fr 1fr; }
+  .kpi-grid-3 { grid-template-columns: 1fr 1fr; }
+  .kpi-value { font-size: 28px; }
+  .chart-grid { grid-template-columns: 1fr; }
+  .chart-grid-2 { grid-template-columns: 1fr; }
+  .chart-grid-3 { grid-template-columns: 1fr; }
+  .inv-table { display: block; overflow-x: auto; white-space: nowrap; }
+  .mock-badge { font-size: 9px; padding: 4px 10px; bottom: 10px; right: 10px; }
+}
+@media (max-width: 420px) {
+  .kpi-grid-4 { grid-template-columns: 1fr; }
+  .kpi-grid-3 { grid-template-columns: 1fr; }
+}
+
+/* ===== TABLE ===== */
+.inv-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.inv-table th { font-family: var(--font-head); font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.inv-table td { padding: 9px 10px; border-bottom: 1px solid var(--row-border); vertical-align: middle; color: var(--text-secondary); }
+.inv-table tr:hover td { background: var(--row-hover); }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 2px; font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+.tag.blue-tag { background: var(--accent-bg); color: var(--accent); }
+.tag.dark-tag { background: rgba(0,41,82,0.15); color: var(--dark); }
+[data-theme="dark"] .tag.dark-tag { background: rgba(255,255,255,0.1); color: var(--text-secondary); }
+.tag.outline-tag { background: transparent; border: 1px solid var(--accent); color: var(--accent); }
+
+.margin-good { color: var(--accent); font-weight: 600; }
+.margin-mid { color: var(--text-secondary); font-weight: 600; }
+.margin-low { color: var(--dark); font-weight: 600; }
+[data-theme="dark"] .margin-low { color: rgba(255,255,255,0.5); }
+
+.mock-badge {
+  position: fixed; bottom: 20px; right: 20px; z-index: 999;
+  background: var(--accent-bg); border: 1px solid rgba(63,193,255,0.3);
+  color: var(--accent); font-size: 10px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase; padding: 6px 14px;
+}
+</style>
+</head>
+<body>
+
+<!-- ===== TOPBAR ===== -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo">
+      <img class="logo-dark" src="1000340648.jpg" alt="Tracware">
+      <img class="logo-light" src="tracware_logo_transparent.png" alt="Tracware">
+    </div>
+    <div class="divider-v"></div>
+    <div class="page-title">Engine &amp; Component MRO</div>
+  </div>
+  <div class="topbar-right">
+    <div class="live-badge"><div class="live-dot"></div> Live Data</div>
+    <div class="date-label">March 2026 · FY2026</div>
+    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle light / dark theme">
+      <span class="icon-moon">&#9790;</span>
+      <span class="icon-sun">&#9728;</span>
+    </button>
+  </div>
+</div>
+
+<!-- ===== TABS ===== -->
+<div class="tab-bar">
+  <button class="tab active" onclick="switchTab('financial', this)">Financial</button>
+  <button class="tab" onclick="switchTab('inventory', this)">Inventory Intelligence</button>
+</div>
+
+<div class="main">
+
+  <!-- ===== FINANCIAL TAB ===== -->
+  <div class="view active" id="view-financial">
+
+    <div class="section-header">
+      <div class="section-title">Financial KPIs</div>
+      <div class="section-sub">Revenue · Estimates · AR/AP Forecast</div>
+    </div>
+
+    <div class="kpi-grid-3">
+      <div class="kpi-card">
+        <div class="kpi-label">Revenue YTD</div>
+        <div class="kpi-value">£6.84M</div>
+        <div class="kpi-footer">
+          <span class="kpi-delta">&#9650; 91.2%</span>
+          <span class="kpi-target">of £7.5M forecast</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill mid-blue" style="width:91%"></div></div>
+      </div>
+      <div class="kpi-card dark-accent">
+        <div class="kpi-label">Open Estimate Value</div>
+        <div class="kpi-value dark-val">£1.23M</div>
+        <div class="kpi-footer">
+          <span class="kpi-delta">34 open estimates</span>
+          <span class="kpi-target">avg £36K each</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill dark-blue" style="width:65%"></div></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">AR/AP Forecast</div>
+        <div class="kpi-value">£892K</div>
+        <div class="kpi-footer">
+          <span class="kpi-delta">AR £612K</span>
+          <span class="kpi-target">AP £280K due 30d</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill mid-blue" style="width:72%"></div></div>
+      </div>
+    </div>
+
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-title">Revenue YTD — Monthly Actuals vs Forecast</div>
+        <div class="chart-subtitle">Engine & Component MRO revenue performance, FY2026</div>
+        <canvas id="revYTDChart" height="200"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Open Estimate Value</div>
+        <div class="chart-subtitle">Pipeline by work type</div>
+        <canvas id="estimateChart" height="200"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-grid-2">
+      <div class="chart-card">
+        <div class="chart-title">AR Aging Forecast — 90 Day</div>
+        <div class="chart-subtitle">Projected collections by aging bucket</div>
+        <canvas id="arForecastChart" height="180"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">AP Due — Next 30 Days</div>
+        <div class="chart-subtitle">Upcoming payables by supplier category</div>
+        <canvas id="apForecastChart" height="180"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===== INVENTORY INTELLIGENCE TAB ===== -->
+  <div class="view" id="view-inventory">
+
+    <div class="section-header">
+      <div class="section-title">Inventory Intelligence</div>
+      <div class="section-sub">Value · Stock Type · Aging · Margin</div>
+    </div>
+
+    <div class="kpi-grid-4">
+      <div class="kpi-card">
+        <div class="kpi-label">Inventory Value</div>
+        <div class="kpi-value">£4.2M</div>
+        <div class="kpi-footer">
+          <span class="kpi-delta">&#9650; 3.2%</span>
+          <span class="kpi-target">vs last month</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill mid-blue" style="width:78%"></div></div>
+      </div>
+      <div class="kpi-card dark-accent">
+        <div class="kpi-label">Gross Margin</div>
+        <div class="kpi-value dark-val">34.8%</div>
+        <div class="kpi-footer">
+          <span class="kpi-delta">&#9650; 2.1pp</span>
+          <span class="kpi-target">target 32%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill dark-blue" style="width:87%"></div></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Stock Type %</div>
+        <div class="kpi-value">58%</div>
+        <div class="kpi-footer">
+          <span class="kpi-delta">Rotable</span>
+          <span class="kpi-target">42% expendable</span>
+        </div>
+      </div>
+      <div class="kpi-card dark-accent">
+        <div class="kpi-label">Avg Batch Cost</div>
+        <div class="kpi-value dark-val">£12.4K</div>
+        <div class="kpi-footer">
+          <span class="kpi-delta">&#9650; 1.8%</span>
+          <span class="kpi-target">vs prior period</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-grid-3">
+      <div class="chart-card">
+        <div class="chart-title">Inventory Value per Stock Group</div>
+        <div class="chart-subtitle">Current value by category £000s</div>
+        <canvas id="stockGroupChart" height="200"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Stock Type %</div>
+        <div class="chart-subtitle">Rotable vs Expendable split</div>
+        <div style="display:flex;align-items:center;justify-content:center;height:200px">
+          <canvas id="stockTypeChart" height="200"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Gross Margin by Part Category</div>
+        <div class="chart-subtitle">Margin % by category YTD</div>
+        <canvas id="marginCatChart" height="200"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-grid-2">
+      <div class="chart-card">
+        <div class="chart-title">Inventory Aging Analysis</div>
+        <div class="chart-subtitle">Stock value by age bracket — highlights slow-moving parts</div>
+        <canvas id="agingChart" height="180"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Batch Cost Trend</div>
+        <div class="chart-subtitle">Average batch cost per month £K</div>
+        <canvas id="batchCostChart" height="180"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card" style="margin-bottom:20px">
+      <div class="chart-title">Inventory Detail — Top Stock Lines</div>
+      <div class="chart-subtitle">Highest value items by stock group</div>
+      <table class="inv-table">
+        <thead>
+          <tr>
+            <th>Part Number</th>
+            <th>Description</th>
+            <th>Type</th>
+            <th>Stock Group</th>
+            <th>Qty</th>
+            <th>Unit Cost</th>
+            <th>Total Value</th>
+            <th>Age (days)</th>
+            <th>Margin %</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>CFM56-7B-001</td><td>HPT Blade Set</td><td><span class="tag blue-tag">Engine</span></td><td><span class="tag outline-tag">Rotable</span></td><td>4</td><td>£48,200</td><td>£192,800</td><td>22</td><td class="margin-good">38.4%</td></tr>
+          <tr><td>APU-GTCP36-202</td><td>APU Control Unit</td><td><span class="tag dark-tag">Component</span></td><td><span class="tag outline-tag">Rotable</span></td><td>2</td><td>£31,500</td><td>£63,000</td><td>45</td><td class="margin-good">41.2%</td></tr>
+          <tr><td>V2527-A5-LPT</td><td>LPT Disc Assembly</td><td><span class="tag blue-tag">Engine</span></td><td><span class="tag outline-tag">Rotable</span></td><td>1</td><td>£88,000</td><td>£88,000</td><td>118</td><td class="margin-mid">22.1%</td></tr>
+          <tr><td>B737-HYD-PUMP</td><td>Hydraulic Pump</td><td><span class="tag dark-tag">Component</span></td><td><span class="tag blue-tag">Expendable</span></td><td>8</td><td>£4,200</td><td>£33,600</td><td>67</td><td class="margin-good">35.8%</td></tr>
+          <tr><td>A320-ENG-SEAL-K</td><td>Engine Seal Kit</td><td><span class="tag blue-tag">Engine</span></td><td><span class="tag blue-tag">Expendable</span></td><td>15</td><td>£1,840</td><td>£27,600</td><td>201</td><td class="margin-low">18.2%</td></tr>
+          <tr><td>IDG-B737-412</td><td>Integrated Drive Gen.</td><td><span class="tag dark-tag">Component</span></td><td><span class="tag outline-tag">Rotable</span></td><td>3</td><td>£22,100</td><td>£66,300</td><td>34</td><td class="margin-good">44.6%</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<div class="mock-badge">Mock Data — Awaiting Tracware Connection</div>
+
+<script>
+/* ===== BRAND-ONLY COLOUR HELPERS ===== */
+/* All charts use ONLY: Mid Blue #3fc1ff, Dark Blue #002952, White #ffffff */
+function getC() {
+  const d = document.documentElement.getAttribute('data-theme') === 'dark';
+  return {
+    midBlue: '#3fc1ff',
+    darkBlue: '#002952',
+    white: '#ffffff',
+    label: d ? 'rgba(255,255,255,0.55)' : 'rgba(0,41,82,0.5)',
+    grid: d ? 'rgba(63,193,255,0.06)' : 'rgba(0,41,82,0.06)',
+    /* Bar fills — varying opacity for differentiation */
+    midBlueBg:   d ? 'rgba(63,193,255,0.30)' : 'rgba(63,193,255,0.35)',
+    midBlueBg2:  d ? 'rgba(63,193,255,0.18)' : 'rgba(63,193,255,0.22)',
+    darkBlueBg:  d ? 'rgba(255,255,255,0.15)' : 'rgba(0,41,82,0.20)',
+    darkBlueBg2: d ? 'rgba(255,255,255,0.08)' : 'rgba(0,41,82,0.12)',
+    darkBlueLine: d ? 'rgba(255,255,255,0.4)' : '#002952',
+  };
+}
+
+let allCharts = [];
+let invInit = false;
+
+function destroyAllCharts() {
+  allCharts.forEach(c => c.destroy());
+  allCharts = [];
+  invInit = false;
+}
+
+function baseOpts() {
+  const c = getC();
+  return {
+    plugins: { legend: { labels: { color: c.label, font:{ family:'Arial, Helvetica, sans-serif', size:11 } } } },
+    scales: {
+      x: { grid:{ color: c.grid }, ticks:{ color: c.label, font:{ family:'Arial, Helvetica, sans-serif', size:11 } } },
+      y: { grid:{ color: c.grid }, ticks:{ color: c.label, font:{ family:'Arial, Helvetica, sans-serif', size:11 } } }
+    },
+    responsive: true
+  };
+}
+
+const months = ['Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar'];
+
+function buildCharts() {
+  const c = getC();
+  const bo = baseOpts();
+
+  // Revenue YTD — bars in Mid Blue, forecast line in Dark Blue
+  allCharts.push(new Chart(document.getElementById('revYTDChart'), {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [
+        { label: 'Actual £K', data: [520,490,580,610,540,620,595,670,580,540,590,505], backgroundColor: c.midBlueBg, borderColor: c.midBlue, borderWidth:1.5 },
+        { label: 'Forecast £K', data: [560,560,580,600,600,620,620,650,600,580,600,630], type:'line', borderColor: c.darkBlueLine, borderWidth:2, pointRadius:3, tension:0.3, fill:false, pointBackgroundColor: c.darkBlueLine }
+      ]
+    },
+    options: bo
+  }));
+
+  // Estimate pipeline — donut using Mid Blue + Dark Blue shades
+  allCharts.push(new Chart(document.getElementById('estimateChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Engine Overhaul','Component Repair','LLP Replacement','Hot Section','Accessory'],
+      datasets: [{
+        data: [42, 24, 16, 11, 7],
+        backgroundColor: [
+          'rgba(63,193,255,0.85)',
+          'rgba(0,41,82,0.75)',
+          'rgba(63,193,255,0.55)',
+          'rgba(0,41,82,0.45)',
+          'rgba(63,193,255,0.30)'
+        ],
+        borderColor: 'transparent'
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position:'right', labels:{ color: c.label, font:{family:'Arial, Helvetica, sans-serif',size:11}, padding:10 } } }
+    }
+  }));
+
+  // AR Forecast — graduated opacity bars
+  allCharts.push(new Chart(document.getElementById('arForecastChart'), {
+    type: 'bar',
+    data: {
+      labels: ['0\u201330 days','31\u201360 days','61\u201390 days','90+ days'],
+      datasets: [{
+        label: 'AR £K',
+        data: [224, 198, 121, 69],
+        backgroundColor: ['rgba(63,193,255,0.5)','rgba(63,193,255,0.35)','rgba(0,41,82,0.35)','rgba(0,41,82,0.55)'],
+        borderColor: [c.midBlue, c.midBlue, c.darkBlueLine, c.darkBlueLine],
+        borderWidth: 1.5
+      }]
+    },
+    options: { ...bo, plugins: { legend:{ display:false } } }
+  }));
+
+  // AP Forecast — horizontal bars in Dark Blue
+  allCharts.push(new Chart(document.getElementById('apForecastChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Parts Suppliers','Sub-contractors','Tooling','Consumables','Other'],
+      datasets: [{
+        label: 'AP £K',
+        data: [118, 72, 41, 29, 20],
+        backgroundColor: c.darkBlueBg,
+        borderColor: c.darkBlueLine,
+        borderWidth: 1.5
+      }]
+    },
+    options: {
+      responsive: true,
+      indexAxis: 'y',
+      plugins: { legend:{ display:false } },
+      scales: {
+        x: { grid:{ color: c.grid }, ticks:{ color: c.label, font:{family:'Arial, Helvetica, sans-serif',size:11} } },
+        y: { grid:{ color: c.grid }, ticks:{ color: c.label, font:{family:'Arial, Helvetica, sans-serif',size:11} } }
+      }
+    }
+  }));
+
+  if (document.getElementById('view-inventory').classList.contains('active')) buildInventoryCharts();
+}
+
+function buildInventoryCharts() {
+  if (invInit) return;
+  invInit = true;
+  const c = getC();
+  const bo = baseOpts();
+
+  allCharts.push(new Chart(document.getElementById('stockGroupChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Engines','HPT/LPT','APU','Avionics','Hydraulics','Pneumatics','Fuel Sys','Electrical'],
+      datasets: [{
+        label: '£K',
+        data: [1240, 820, 480, 390, 310, 260, 180, 120],
+        backgroundColor: c.midBlueBg,
+        borderColor: c.midBlue,
+        borderWidth: 1.5
+      }]
+    },
+    options: { ...bo, plugins:{ legend:{display:false} } }
+  }));
+
+  allCharts.push(new Chart(document.getElementById('stockTypeChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Rotable','Expendable'],
+      datasets: [{
+        data: [58, 42],
+        backgroundColor: ['rgba(63,193,255,0.75)','rgba(0,41,82,0.6)'],
+        borderColor: 'transparent'
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend:{ position:'bottom', labels:{ color: c.label, font:{family:'Arial, Helvetica, sans-serif',size:11}, padding:12 } } }
+    }
+  }));
+
+  allCharts.push(new Chart(document.getElementById('marginCatChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Engines','APU','Avionics','Hydraulics','Pneumatics','Fuel Sys','Electrical','Consumables'],
+      datasets: [{
+        label: 'Margin %',
+        data: [38.4, 34.1, 41.2, 35.8, 29.4, 22.1, 44.6, 18.2],
+        backgroundColor: (ctx) => {
+          const v = ctx.dataset.data[ctx.dataIndex];
+          return v >= 30 ? c.midBlueBg : c.darkBlueBg;
+        },
+        borderColor: (ctx) => {
+          const v = ctx.dataset.data[ctx.dataIndex];
+          return v >= 30 ? c.midBlue : c.darkBlueLine;
+        },
+        borderWidth: 1.5
+      }]
+    },
+    options: { ...bo, plugins:{ legend:{display:false} } }
+  }));
+
+  allCharts.push(new Chart(document.getElementById('agingChart'), {
+    type: 'bar',
+    data: {
+      labels: ['0\u201330d','31\u201390d','91\u2013180d','181\u2013365d','365d+'],
+      datasets: [{
+        label: 'Stock Value £K',
+        data: [840, 1120, 920, 680, 640],
+        backgroundColor: [
+          'rgba(63,193,255,0.50)',
+          'rgba(63,193,255,0.35)',
+          'rgba(63,193,255,0.20)',
+          'rgba(0,41,82,0.30)',
+          'rgba(0,41,82,0.50)'
+        ],
+        borderColor: [c.midBlue, c.midBlue, c.midBlue, c.darkBlueLine, c.darkBlueLine],
+        borderWidth: 1.5
+      }]
+    },
+    options: { ...bo, plugins:{ legend:{display:false} } }
+  }));
+
+  allCharts.push(new Chart(document.getElementById('batchCostChart'), {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [{
+        label: 'Avg Batch Cost £K',
+        data: [11.2,11.8,10.9,12.4,12.1,13.0,12.8,12.2,11.9,12.4,12.6,13.1],
+        borderColor: c.midBlue,
+        backgroundColor: 'rgba(63,193,255,0.06)',
+        borderWidth: 2, tension: 0.4, fill: true, pointRadius: 4,
+        pointBackgroundColor: c.midBlue
+      }]
+    },
+    options: { ...bo, plugins:{ legend:{display:false} } }
+  }));
+}
+
+function switchTab(id, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('view-' + id).classList.add('active');
+  if (id === 'inventory') buildInventoryCharts();
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  localStorage.setItem('tracware-theme', next);
+  destroyAllCharts();
+  buildCharts();
+}
+
+// Restore saved preference
+const saved = localStorage.getItem('tracware-theme');
+if (saved) document.documentElement.setAttribute('data-theme', saved);
+
+buildCharts();
+</script>
+</body>
+</html>
